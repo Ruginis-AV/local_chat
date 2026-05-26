@@ -2,6 +2,7 @@ package main
 
 import (
 	"Ruginis-AV_chat/internal/chat"
+	"encoding/json"
 	"log"
 	"net/http"
 
@@ -46,6 +47,17 @@ func main() {
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFile(w, r, "static/index.html")
 	})
+
+	mux.HandleFunc("/users", func(w http.ResponseWriter, r *http.Request) {
+    hub.Mu.Lock()
+    names := make([]string, 0, len(hub.Clients))
+    for name := range hub.Clients {
+        names = append(names, name)
+    }
+    hub.Mu.Unlock()
+    
+    w.Header().Set("Content-Type", "application/json")
+    json.NewEncoder(w).Encode(names)})
 
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 
