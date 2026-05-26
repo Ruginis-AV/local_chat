@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>chat</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --surface: #111111;
+            --border: #1e1e1e;
+            --accent: #c8f135;
+            --text: #f0f0f0;
+            --muted: #444444;
+            --me: #1a2a00;
+            --other: #141414;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* LOGIN */
+        #loginScreen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            width: 100%;
+            max-width: 360px;
+            padding: 2rem;
+        }
+
+        #loginScreen h1 {
+            font-family: 'Space Mono', monospace;
+            font-size: 1.5rem;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+        }
+
+        #loginScreen p {
+            color: var(--muted);
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+        }
+
+        /* CHAT */
+        #chatScreen {
+            display: none;
+            flex-direction: column;
+            width: 100%;
+            max-width: 680px;
+            height: 100vh;
+            padding: 1.5rem;
+        }
+
+        #chatScreen.visible { display: flex; }
+
+        .chat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 1rem;
+        }
+
+        .chat-title {
+            font-family: 'Space Mono', monospace;
+            font-size: 1rem;
+            color: var(--accent);
+        }
+
+        .chat-user {
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        #messages {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            padding-right: 0.5rem;
+        }
+
+        #messages::-webkit-scrollbar { width: 4px; }
+        #messages::-webkit-scrollbar-track { background: transparent; }
+        #messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+        .msg {
+            padding: 0.6rem 0.9rem;
+            border-radius: 8px;
+            max-width: 75%;
+            animation: fadeIn 0.15s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .msg.me {
+            background: var(--me);
+            border: 1px solid #2a4400;
+            align-self: flex-end;
+        }
+
+        .msg.other {
+            background: var(--other);
+            border: 1px solid var(--border);
+            align-self: flex-start;
+        }
+
+        .msg.system {
+            background: transparent;
+            border: none;
+            align-self: center;
+            color: var(--muted);
+            font-size: 0.78rem;
+            font-family: 'Space Mono', monospace;
+        }
+
+        .msg-name {
+            font-size: 0.72rem;
+            color: var(--accent);
+            margin-bottom: 0.2rem;
+            font-family: 'Space Mono', monospace;
+        }
+
+        .msg-text { font-size: 0.92rem; line-height: 1.4; }
+
+        .msg-time {
+            font-size: 0.68rem;
+            color: var(--muted);
+            margin-top: 0.25rem;
+            text-align: right;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        input {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.7rem 1rem;
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus { border-color: var(--accent); }
+        input::placeholder { color: var(--muted); }
+
+        button {
+            background: var(--accent);
+            color: #0a0a0a;
+            border: none;
+            border-radius: 8px;
+            padding: 0.7rem 1.25rem;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            white-space: nowrap;
+        }
+
+        button:hover { opacity: 0.85; }
+    </style>
+</head>
+<body>
+
+<!-- Экран входа -->
+<div id="loginScreen">
+    <h1>chat</h1>
+    <p>введи имя чтобы войти</p>
+    <input type="text" id="nameInput" placeholder="твоё имя" maxlength="20">
+    <button onclick="connect()">войти</button>
+</div>
+
+<!-- Экран чата -->
+<div id="chatScreen">
+    <div class="chat-header">
+        <span class="chat-title">// chat</span>
+        <span class="chat-user" id="userName"></span>
+    </div>
+    <div id="messages"></div>
+    <div class="input-row">
+        <input type="text" id="msgInput" placeholder="сообщение..." onkeydown="if(event.key==='Enter') sendMessage()">
+        <button onclick="sendMessage()">отправить</button>
+    </div>
+</div>
+
+<script>
+    let ws = null
+    let myName = ''
+
+    function connect() {
+        const name = document.getElementById('nameInput').value.trim()
+        if (!name) return
+
+        myName = name
+        ws = new WebSocket(`ws://localhost:8080/ws?name=${encodeURIComponent(name)}`)
+
+        ws.onopen = () => {
+            document.getElementById('loginScreen').style.display = 'none'
+            document.getElementById('chatScreen').classList.add('visible')
+            document.getElementById('userName').textContent = name
+            addSystemMessage(`ты вошёл как ${name}`)
+            document.getElementById('msgInput').focus()
+        }
+
+        ws.onmessage = (event) => {
+            try {
+                const data = JSON.parse(event.data)
+                addMessage(data.name, data.text, data.name === myName)
+            } catch {
+                addSystemMessage(event.data)
+            }
+        }
+
+        ws.onclose = () => addSystemMessage('соединение закрыто')
+        ws.onerror = () => addSystemMessage('ошибка соединения')
+    }
+
+    function sendMessage() {
+        const input = document.getElementById('msgInput')
+        const text = input.value.trim()
+        if (!text || !ws) return
+
+        const msg = JSON.stringify({ name: myName, text })
+        ws.send(msg)
+        input.value = ''
+    }
+
+    function addMessage(name, text, isMe) {
+        const msgs = document.getElementById('messages')
+        const div = document.createElement('div')
+        div.className = `msg ${isMe ? 'me' : 'other'}`
+
+        const time = new Date().toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })
+
+        div.innerHTML = `
+            ${!isMe ? `<div class="msg-name">${name}</div>` : ''}
+            <div class="msg-text">${text}</div>
+            <div class="msg-time">${time}</div>
+        `
+        msgs.appendChild(div)
+        msgs.scrollTop = msgs.scrollHeight
+    }
+
+    function addSystemMessage(text) {
+        const msgs = document.getElementById('messages')
+        const div = document.createElement('div')
+        div.className = 'msg system'
+        div.textContent = `// ${text}`
+        msgs.appendChild(div)
+        msgs.scrollTop = msgs.scrollHeight
+    }
+</script>
+</body>
+</html>
